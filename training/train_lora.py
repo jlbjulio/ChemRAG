@@ -19,9 +19,9 @@ warnings.filterwarnings(
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 DATA_DIR = PROJECT_ROOT / "training" / "data"
 ADAPTER_DIR = (
-    PROJECT_ROOT / "models" / "qwen3-0.6b-chemistry-lora"
+    PROJECT_ROOT / "models" / "qwen3.5-0.8b-chemistry-lora"
 )
-MODEL_ID = "Qwen/Qwen3-0.6B"
+MODEL_ID = "Qwen/Qwen3.5-0.8B"
 
 
 def main() -> None:
@@ -58,10 +58,15 @@ def main() -> None:
         lora_alpha=32,
         lora_dropout=0.05,
         target_modules=[
+            # Full-attention layers (every fourth layer).
             "q_proj",
             "k_proj",
             "v_proj",
             "o_proj",
+            # Gated DeltaNet linear-attention layers (the other three).
+            "in_proj_qkv",
+            "in_proj_z",
+            "out_proj",
             "gate_proj",
             "up_proj",
             "down_proj",

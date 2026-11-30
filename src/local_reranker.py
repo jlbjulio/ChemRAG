@@ -7,7 +7,7 @@ import numpy as np
 from sentence_transformers import CrossEncoder
 
 
-MODEL_ID = "cross-encoder/mmarco-mMiniLMv2-L12-H384-v1"
+MODEL_ID = "BAAI/bge-reranker-v2-m3"
 
 RetrievedResult = tuple[float, dict[str, str]]
 RerankedResult = tuple[float, float, dict[str, str]]

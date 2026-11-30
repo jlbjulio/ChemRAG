@@ -20,7 +20,9 @@ PROCESSED_DIR = PROJECT_ROOT / "data" / "processed"
 FAISS_INDEX_PATH = PROCESSED_DIR / "index.faiss"
 METADATA_PATH = PROCESSED_DIR / "metadata.json"
 
-MIN_SIMILARITY = 0.85
+# Calibrated for EmbeddingGemma 2: relevant local questions scored 0.75-0.87,
+# unrelated ones 0.57-0.65.
+MIN_SIMILARITY = 0.70
 DEBUG = False
 
 _vector_store_loaded = False

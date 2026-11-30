@@ -60,7 +60,7 @@ Question
       -> FAISS                              local documents
    -> cross-encoder reranker
    -> complete reranked evidence context
-   -> Qwen3-0.6B + chemistry LoRA
+   -> Qwen3.5-0.8B + chemistry LoRA
    -> evidence-backed scope validation for structured property lists
    -> final answer
 ```
@@ -93,8 +93,8 @@ model-generated.
 - **OQMD**, **COD**, and **C2DB** for inorganic materials
 - **RDKit** for local SMILES validation and molecular descriptors
 - **SLICES** official converter for crystal reconstruction
-- **FAISS** with multilingual E5 embeddings for local documents
-- **Cross-encoder reranking** for evidence ordering
+- **FAISS** with EmbeddingGemma 2 embeddings for local documents
+- **BGE reranker v2 m3** for multilingual evidence ordering
 - **SQLite** fallback built from 561,888 supplied OQMD records
 
 No database server or API key is required. An optional `HF_TOKEN` only improves
@@ -107,8 +107,9 @@ current session; the cache does not grow permanently on disk.
 ## Installation and first run
 
 ChemRAG targets Python 3.11 on Windows and does not require a virtual
-environment. Install a CUDA-compatible PyTorch build using the
-[official PyTorch selector](https://pytorch.org/get-started/locally/), then run:
+environment. Install CUDA-compatible builds of PyTorch 2.11 and torchvision
+0.26 using the [official PyTorch selector](https://pytorch.org/get-started/locally/),
+then run:
 
 ```powershell
 py -m pip install -r requirements.txt
@@ -117,7 +118,7 @@ py src/create_embeddings.py
 ```
 
 The LoRA artifact is loaded automatically from
-`models/qwen3-0.6b-chemistry-lora`. If that directory is not present on a new
+`models/qwen3.5-0.8b-chemistry-lora`. If that directory is not present on a new
 computer, create the training dataset and adapter once:
 
 ```powershell
@@ -156,16 +157,18 @@ Generated indexes are written to `data/processed` and are not committed.
 
 ## Fine-tuning
 
-The base model is `Qwen/Qwen3-0.6B`. The dataset builder creates 10,000 balanced
+The base model is `Qwen/Qwen3.5-0.8B`. The dataset builder creates 10,000 balanced
 organic and inorganic instruction examples by default, then makes a 90/10
 entity-separated training and validation split. Fine-tuning teaches behavior
 rather than current facts: selecting requested fields, preserving units and
 method types, handling partial evidence, and refusing unsupported claims. RAG
 supplies the current scientific data.
 
-The adapter uses rank 16 and alpha 32. It targets every attention projection
-(`q_proj`, `k_proj`, `v_proj`, and `o_proj`) and the feed-forward projections
-(`gate_proj`, `up_proj`, and `down_proj`). Training is configured for one
+The adapter uses rank 16 and alpha 32. It targets the projections of both
+attention types in Qwen3.5 (`q_proj`, `k_proj`, `v_proj`, and `o_proj` in the
+full-attention layers; `in_proj_qkv`, `in_proj_z`, and `out_proj` in the linear
+attention layers) and the feed-forward projections (`gate_proj`, `up_proj`, and
+`down_proj`). Training is configured for one
 complete pass over the training split, with validation and checkpoint selection
 at the end of the epoch. The saved adapter is loaded at its normal LoRA scale
 during chatbot inference.

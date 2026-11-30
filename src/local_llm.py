@@ -13,9 +13,9 @@ from transformers import AutoModelForCausalLM, AutoTokenizer
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 ADAPTER_DIR = (
-    PROJECT_ROOT / "models" / "qwen3-0.6b-chemistry-lora"
+    PROJECT_ROOT / "models" / "qwen3.5-0.8b-chemistry-lora"
 )
-MODEL_ID = "Qwen/Qwen3-0.6B"
+MODEL_ID = "Qwen/Qwen3.5-0.8B"
 
 NO_ANSWER = "I could not find that information in the retrieved sources."
 SYSTEM_PROMPT = (
@@ -49,7 +49,14 @@ class LocalLLM:
             )
 
         self.device = "cuda" if torch.cuda.is_available() else "cpu"
-        dtype = torch.float16 if self.device == "cuda" else torch.float32
+        if self.device == "cpu":
+            dtype = torch.float32
+        elif torch.cuda.is_bf16_supported():
+            # The adapter is trained in bf16; fp16 is only a fallback for
+            # older GPUs.
+            dtype = torch.bfloat16
+        else:
+            dtype = torch.float16
 
         self.tokenizer: Any = AutoTokenizer.from_pretrained(ADAPTER_DIR)
         base_model: Any = AutoModelForCausalLM.from_pretrained(
